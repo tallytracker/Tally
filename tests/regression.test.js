@@ -2390,7 +2390,7 @@ section('v116 tracker Menu and wording');
   check('home: invite tile is not a dark solid block', /act-pic\.violet/.test(src), false);
   check('no "Tap a person" hint', /Tap a person to see/.test(rpd4), false);
   check('no "Tap an entry to edit" hint', /Tap an entry to edit/.test(src), false);
-  check('v183 order: Fastest way, Per-Person Breakdown, then Where the Money Went', /[\w$]+\+=[\w$]+\+projSectionHtml\([\w$]+,.team.,.Per-Person Breakdown./.test(rpd4) && rpd4.indexOf('Per-Person Breakdown') < rpd4.indexOf('Where the Money Went') && (function () { const c = (rpd4.match(/([\w$]+)=projSectionHtml\([\w$]+,.cats./) || [])[1]; return !!c && new RegExp('projCategoryRollups.\\)\\.innerHTML=[\\w$]+\\+[\\w$]+\\+' + c.replace('$', '\\$') + '[;}]').test(rpd4); })(), true);
+  check('v183 order: Fastest way, Per-Person Breakdown, then Where the Money Went', /[\w$]+\+=[\w$]+\+projSectionHtml\([\w$]+,.team.,.Per-Person Breakdown./.test(rpd4) && rpd4.indexOf('Per-Person Breakdown') < rpd4.indexOf('Where the Money Went') && (function () { const c = (rpd4.match(/([\w$]+)=projSectionHtml\([\w$]+,.cats./) || [])[1]; return !!c && new RegExp('projCategoryRollups.\\)\\.innerHTML=[\\w$]+\\+' + c.replace('$', '\\$') + '[;}]').test(rpd4); })(), true);
   (function () {
     const f = new Function('_histOpen', extractFn('histIsOpen') + '; return histIsOpen;');
     check('v183: history starts closed in a group project', f({})({ id: 'g', type: 'project', participants: ['A', 'B'] }), false);
@@ -5093,7 +5093,7 @@ section('A lending circle can be paid down a bit at a time');
   const rowBlock = (render.match(/const line=[\s\S]{0,400}/) || [''])[0];
   check('and the log row carries no arrow at all', /→/.test(rowBlock), false);
   check('Settle Up says "to pay", no arrow (24 Sep 2026)',
-    />→</.test(render) === false && />to pay</.test(render), true);
+    />→</.test(render + extractFn('settleLineHtml')) === false && /<\/b> to pay <b/.test(extractFn('settleLineHtml')), true);
   /* STRINGS AND SHAPES ONLY. `h` is a local the minifier renames and terser
      rewrites every single quote as a double one. */
   check('the history shows repayments too',
@@ -5413,7 +5413,6 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
     check('v167: finishing never bins', /binProject\(/.test(extractFn('toggleFinishedCurrent') + extractFn('doStartNextMonth')), false);
     check('v167: finishedAt stays per person', extractConstLine('const LEDGER_LOCAL_KEYS=').indexOf('finishedAt') >= 0, true);
     check('v167: Monthly expenses trackers are marked', /tile=.monthly./.test(extractFn('wizCreate')), true);
-    check('v167: settled trips suggest finishing', /All done\? Mark as Finished/.test(src), true);
   })();
   // v166 (Rachel, 9 Oct 2026): solo-project wizard questions follow the tile.
   (function () {
@@ -5770,6 +5769,8 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   check('v184: home cards have bigger text, titles stay on one line', /\.project-name\{font-size:17px[^}]*white-space:nowrap[^}]*text-overflow:ellipsis/.test(src) && /\.project-balance\{font-size:20px/.test(src), true);
   const rp = extractFn('renderProjectDetail');
   check('v184: member payments button sits in the settle section, not by Log Expense, and not for viewers', (rp.match(/showProjectGroupPaymentInput/g) || []).length === 1 && /canWriteEntries\([\w$]+\)\)[\w$]+\+=.<button type="button" class="adv-btn"/.test(rp) && rp.indexOf('adv-btn') < rp.indexOf('Fastest way to settle up'), true);
+  check('v185: settling up does not suggest finishing the tracker', /All done\?|fin-suggest|Everyone is settled up/.test(rp), false);
+  check('v185: the 30-day quiet card still offers it, and says where it goes', /30\*864e5/.test(extractFn('qtDue')) && /moves to Finished, at the bottom/.test(extractFn('qtCardHtml')), true);
   check('v184: "Who paid?", not "Who paid this?"', /Who paid this/.test(src), false);
   check('v183: arrows point down when closed, up when open', /\.group-chevron i\{[^}]*transform:rotate\(90deg\)\}/.test(src) && /\.fin-section\.open \.fin-chev\{transform:rotate\(-90deg\)/.test(src) && /details\[open\]>summary \.group-chevron i\{transform:rotate\(-90deg\)/.test(src), true);
   // A finished tracker sends no session reminder: not on home, not to the push server.
@@ -5784,15 +5785,15 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   })();
   const ex = extractFn('showProjectExpenseInput'), op = ex.slice(ex.lastIndexOf('Log Expense<'));
   check('v183: Log Expense asks who paid, how much, spent on, who shares', /^Log Expense<\/p>["']\+[\w$]+\+["']<div class="lf-sec"><p class="lf-h wpop-bigh">How much was paid\?/.test(op) && op.indexOf('How much was paid') < op.indexOf('cat-sec'), true);
-  check('v183: Settle is not shown to viewers', /canWriteEntries\([\w$]+\)\?`<button type="button" class="st-btn"/.test(extractFn('renderProjectDetail')), true);
+  check('v183: Settle is not shown to viewers', /canWriteEntries\([\w$]+\)\?`<button type="button" class="st-btn"/.test(extractFn('settleLineHtml')) && ['renderProjectDetail', 'renderLendingDetail'].every(f => /settleLineHtml\(/.test(extractFn(f))), true);
   // v184 Settle popup, run for real: names fixed, full amount filled in, any amount accepted.
   const run = function (o) {
-    const p = { id: 'g', type: 'project', participants: Object.keys(o.bal), multiCur: !!o.multi, mainCur: 'EUR', history: [] }, log = [], els = {};
+    const p = { id: 'g', type: o.lend ? 'lending' : 'project', participants: Object.keys(o.bal), multiCur: !!o.multi, mainCur: 'EUR', history: [] }, log = [], els = {};
     const bal = o.bal, doc = { getElementById: id => els[id] || (els[id] = {}) };
     const f = new Function('p', 'log', 'bal', 'document', 'let currentProjectId="g",_settle=null,_land=1,_lastSettleUndo=null;' +
-      'const getProject=()=>p,requireEditRights=()=>' + (o.viewer ? 'false' : 'true') + ',projNetBalances=()=>bal,rd2=x=>Math.round(x*100)/100,' +
+      'const getProject=()=>p,requireEditRights=()=>' + (o.viewer ? 'false' : 'true') + ',projNetBalances=()=>{if(p.type==="lending")throw 1;return bal},calcLendingSettlement=()=>({balances:bal}),renderLendingDetail=()=>{},rd2=x=>Math.round(x*100)/100,' +
       'renderProjectDetail=()=>{},closeOverlay=()=>{},showToast=m=>log.push(m),showUndoToast=m=>log.push("undo:"+m),isMultiCur=x=>x.multiCur,projSym=()=>"$",esc=x=>x,wpopEnter=()=>"",' +
-      'addEntry=(q,e)=>{e.id="n"+q.history.length;q.history.unshift(e)};' + ['calcTransfers', 'settleTransfer', 'settleHintText', 'fmtN2', 'settleHint', 'confirmSettle'].map(extractFn).join('\n') +
+      'addEntry=(q,e)=>{e.id="n"+q.history.length;q.history.unshift(e)};' + ['calcTransfers', 'settleBalances', 'settleRedraw', 'settleTransfer', 'settleHintText', 'fmtN2', 'settleHint', 'confirmSettle'].map(extractFn).join('\n') +
       ';return {open:settleTransfer,hint:v=>settleHintText(p,_settle,v)[0],go:confirmSettle,undo:()=>_lastSettleUndo,land:()=>_land};')(p, log, bal, doc);
     f.open({ dataset: { from: 'Sam', to: 'Rachel' } });
     return { p, log, f, els, pay: v => { els.settleAmt = { value: String(v) }; f.go(); } };
@@ -5813,6 +5814,15 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   const m = run({ bal: two(), multi: true }); m.pay(80); check('v184: several currencies settle in the main one', m.p.history[0].ccy, 'EUR');
   const st = two(), x = run({ bal: st }); st.Rachel = 10; st.Sam = -10; x.pay(80);
   check('v184: refused if the amounts changed while it was open', x.p.history.length, 0);
+  const ln = run({ bal: two(), lend: true }); ln.pay(50); const le = ln.p.history[0] || {};
+  check('v186: Settle in Money lent logs a repayment', [le.type, le.from, le.to, le.amount].join() + '|' + ln.log[0] + '|' + ln.f.undo().rr, 'repayment,Sam,Rachel,50|undo:Sam repaid Rachel $50|renderLendingDetail');
+  (function () {
+    const b = {}, i = { value: '' }, W = { d: { cats: [] } };
+    const f = new Function('_wiz', 'document', extractFn('wizCatBtn') + ';return wizCatBtn')(W, { querySelector: () => b, getElementById: () => i });
+    const out = []; f(); out.push(b.textContent); i.value = 'Wax'; f(); out.push(b.textContent); i.value = ''; W.d.cats = ['Rent']; f(); out.push(b.textContent);
+    check('v186: the categories button says Skip until one is picked or typed', out.join(), 'Skip,Next,Next');
+    check('v186: it is drawn that way too', /cats\.length\?(['"])Next\1:(['"])Skip\2/.test(extractFn('wizDraw')), true);
+  })();
   const vw = run({ bal: two(), viewer: true }); vw.pay(80); check('v184: a viewer cannot settle', vw.p.history.length, 0);
 })();
 
