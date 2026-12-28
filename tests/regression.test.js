@@ -2017,8 +2017,8 @@ section('Project action buttons are instructions, not statements');
     label({ type: 'hourly', direction: 'pay' }, 'them'), 'Log Payment');
   check('v116: no Add Expense / Add Settlement buttons left',
     /> Add Expense<|['"] Add Settlement</.test(src), false);
-  check('v116: Log Expense and Log Settlement',
-    /> Log Expense</.test(src) && /['"] Log Settlement</.test(src), true);
+  check('v184: Log Expense and Log Other Payments',
+    /> Log Expense</.test(src) && /Log Other Payments Between Members</.test(src) && !/Log Settlement</.test(src), true);
   // The icon is the other half of the affordance: + is what the app uses for
   // "add one of these", and $ read as a currency label.
   check('the project button carries the add glyph',
@@ -2390,8 +2390,13 @@ section('v116 tracker Menu and wording');
   check('home: invite tile is not a dark solid block', /act-pic\.violet/.test(src), false);
   check('no "Tap a person" hint', /Tap a person to see/.test(rpd4), false);
   check('no "Tap an entry to edit" hint', /Tap an entry to edit/.test(src), false);
-  check('order: Categories, Per-Person Breakdown, then Fastest way', /Per-Person Breakdown.,[^;]*\)\+[\w$]+[;}]/.test(rpd4) && /Where the Money Went.,[\s\S]*?projCategoryRollups.\)\.innerHTML=([\w$]+)\+/.test(rpd4), true);
-  check('History starts open', /_histOpen\[[\w$]+\.id\]!==false/.test(extractFn('syncHistFold')), true);
+  check('v183 order: Fastest way, Per-Person Breakdown, then Where the Money Went', /[\w$]+\+=[\w$]+\+projSectionHtml\([\w$]+,.team.,.Per-Person Breakdown./.test(rpd4) && rpd4.indexOf('Per-Person Breakdown') < rpd4.indexOf('Where the Money Went') && (function () { const c = (rpd4.match(/([\w$]+)=projSectionHtml\([\w$]+,.cats./) || [])[1]; return !!c && new RegExp('projCategoryRollups.\\)\\.innerHTML=[\\w$]+\\+[\\w$]+\\+' + c.replace('$', '\\$') + '[;}]').test(rpd4); })(), true);
+  (function () {
+    const f = new Function('_histOpen', extractFn('histIsOpen') + '; return histIsOpen;');
+    check('v183: history starts closed in a group project', f({})({ id: 'g', type: 'project', participants: ['A', 'B'] }), false);
+    check('v183: history starts open in a solo project, an activity and a lending circle', [{ id: 's', type: 'project', participants: [] }, { id: 'a', type: 'hourly' }, { id: 'l', type: 'lending', participants: ['A', 'B'] }].every(f({})), true);
+    check('v183: opening or closing it is remembered while inside', f({ g: true })({ id: 'g', type: 'project', participants: ['A', 'B'] }) && !f({ a: false })({ id: 'a', type: 'hourly' }), true);
+  })();
   check('shared settle-up text says to pay', /' → '/.test(src), false);
   const pb = extractFn('showPersonBreakdown');
   check('person popup: one section per payer', /Transactions paid by /.test(pb) && /pb-sec/.test(pb), true);
@@ -3996,7 +4001,7 @@ section('Sections are edited where they are');
   check('drawn as a filled circle in the accent colour', /\.group-chevron\{[^}]*background:var\(--accent-light\)[^}]*color:var\(--accent\)/.test(src), true);
   check('with the arrow drawn, not typed', /CHEV_SVG/.test(hdr), true);
   check('the rotation is on an inner span so the hit area does not rotate',
-    /\.group-chevron i\{/.test(src) && /\.group-chevron\.open i\{transform:rotate\(90deg\)\}/.test(src), true);
+    /\.group-chevron\.open i\{transform:rotate\(-90deg\)/.test(src), true);
 
   /* ---- the collapse toggle must not swallow the controls ----
      The whole header row is onclick=toggleGroup, so every control inside it
@@ -5249,7 +5254,7 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   check('wizard opens the new tracker and its tour', /openProject\([\w$]+\.id\)/.test(wc) && /scheduleTrackerTour\(/.test(wc), true);
   // v150 (Rachel, 30 Sep 2026): the popups are titled like their buttons, with a heading per section.
   check('v150: expense popup says Log Expense', /Log Expense</.test(extractFn('showProjectExpenseInput')) && !/Add expense/.test(extractFn('showProjectExpenseInput')), true);
-  check('v150: settlement popup says Log Settlement', /Log Settlement</.test(extractFn('showProjectGroupPaymentInput')) && !/Add settlement/.test(extractFn('showProjectGroupPaymentInput')), true);
+  check('v184: member payment popup says Log Other Payment', /Log Other Payment</.test(extractFn('showProjectGroupPaymentInput')) && !/Add settlement/.test(extractFn('showProjectGroupPaymentInput')), true);
   check('v150: expense popup has headed sections', (extractFn('showProjectExpenseInput').match(/lf-sec/g) || []).length >= 4, true); // v153: amount is the big question now
   // v151: every project popup (solo pay/receive and edit) uses the same headed sections.
   check('v151: solo Log Payment popup has headed sections', (extractFn('showProjectPayInput').match(/lf-sec/g) || []).length >= 3, true);
@@ -5450,7 +5455,7 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   const tw = new Function('isShared', 'ledgerRole', extractFn('tourWhen') + '; return tourWhen;')(() => false, () => 'owner');
   const b = fn => ({ getAttribute: () => fn });
   check('tour: getting paid is worded for the earner', /when you get paid/.test(tw({ direction: 'earn' }, b('showPayInput()'))), true);
-  check('tour: group settlement explained', /pays another person back/.test(tw({}, b('showProjectGroupPaymentInput()'))), true);
+  check('tour: group settlement explained', /#sec-settle-hdr/.test(extractFn('trackerTourSteps')) && /pays another person back/.test(extractFn('trackerTourSteps')), true);
   check('tour: money lent buttons explained', /lends money/.test(tw({}, b('showLendingTransInput()'))) && /pays money back/.test(tw({}, b('showLendingRepaymentInput()'))), true);
   /* v142 wording and layout */
   check('wizard: "Create a new tracker", not "start from scratch"', /Create a new tracker/.test(src) && /There.{1,2}s something I.{1,2}d like to start tracking/.test(src) && !/Start from scratch/.test(src), true);
@@ -5533,7 +5538,7 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   // v154 (Rachel, 2 Oct 2026): expense questions reworded, no default payer, all visible; settlement back to v150.
   const ex = extractFn('showProjectExpenseInput');
   check('log expense: asks "How much was paid?"', /How much was paid\?/.test(ex) && !/How much was it\?/.test(ex), true);
-  check('log expense: "What was it spent on?" and "Who paid this?" as big questions', /What was it spent on\?/.test(extractFn('buildCategoryPicker')) && !/Choose the expense category/.test(ex) && /wpop-bigh">Who paid this\?/.test(ex) && /wpop-exp/.test(ex), true);
+  check('log expense: "What was it spent on?" and "Who paid?" as big questions', /What was it spent on\?/.test(extractFn('buildCategoryPicker')) && !/Choose the expense category/.test(ex) && /wpop-bigh">Who paid\?/.test(ex) && /wpop-exp/.test(ex), true);
   check('log expense: nobody is picked as payer by default', /id="projExpPaidBy" value=""/.test(ex) && !/i===0\?' active'/.test(ex), true);
   check('log expense: who paid, split and notes always visible', !/wpMore|wpSum|Change<\/b>/.test(ex), true);
   check('log expense: saving without a payer asks for one', /Select who paid/.test(extractFn('confirmProjectExpense')), true);
@@ -5728,13 +5733,15 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   const ed = extractFn('showProjectEntryActions');
   // v181 (Rachel, 13 Oct 2026): adding and editing ask the same questions, in the same words and order.
   const ex = extractFn('showProjectExpenseInput');
-  ['How much was paid\\?', 'Who paid this\\?', 'Who shares this cost\\?'].forEach(function (q) {
+  ['How much was paid\\?', 'Who paid\\?', 'Who shares this cost\\?'].forEach(function (q) {
     check('v181: Log Expense and Edit Expense both ask "' + q.replace(/\\/g, '') + '"', new RegExp(q).test(ex) && new RegExp(q).test(ed), true);
   });
   check('v181: edit no longer says "How much?" for an expense, "Who paid for this?" or "Split between"', /Who paid for this\?|>Split between</.test(ed), false);
-  const iA = ed.indexOf('How much was paid'), iD = ed.indexOf('>Date<'), iN = ed.indexOf('>Notes<');
-  check('v181: edit keeps Log Expense order (amount, spent on, who paid, who shares, date, notes)', iA > 0 && iA < iD && iD < iN &&
-    /\$\{\w+\?'<div class="lf-sec cat-sec">'\+\w+\+["']<\/div>["']:(''|"")\}(\s|\\n)*\$\{\w+\}(\s|\\n)*\$\{\w+\}(\s|\\n)*<div class="ef-pair">/.test(ed), true);
+  // v183: who paid comes first in both; the edit sheet's payer block is the first thing under the title.
+  const iA = ed.lastIndexOf('How much was paid'), iD = ed.indexOf('>Date<'), iN = ed.indexOf('>Notes<');
+  check('v183: edit order (who paid, amount, spent on, who shares, date, notes)', iA > 0 && iA < iD && iD < iN &&
+    /Edit Payment["']\}<\/p>(\s|\\n)*\$\{\w+\}(\s|\\n)*<div class="lf-sec"><p class="lf-h">/.test(ed) &&
+    /\$\{\w+\?'<div class="lf-sec cat-sec">'\+\w+\+["']<\/div>["']:(''|"")\}(\s|\\n)*\$\{\w+\}(\s|\\n)*<div class="ef-pair">/.test(ed), true);
   check('v181: questions are warm-brown strips, lighter than the Save button', /\.lf \.lf-h,[^{]*\{display:block;background:#6b5e50;color:#fff/.test(src), true);
   check('v177: currency box fits three letters', /#editCcy\{flex:0 0 96px/.test(src), true);
 })();
@@ -5746,6 +5753,67 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   check('v178: no payer dropdown left', /<select[^>]*id="editPaidBy"/.test(ed), false);
   check('v178: hidden editPaidBy still feeds the save', /type="hidden" id="editPaidBy"/.test(ed) && /editPaidBy/.test(extractFn('doEditProjectEntry')), true);
   check('v178: tapping a chip sets the payer', /\.value=\w+\.dataset\.who/.test(extractFn('pickEditPayer')), true);
+})();
+
+/* v183 (Rachel, 28 Dec 2026): pick categories, larger cards, who paid first, Settle buttons, arrows down */
+(function () {
+  const cats = new Function(src.slice(src.indexOf('const WIZ_CATS='), src.indexOf('const WIZ_DAYS=')) + '; return WIZ_CATS;')();
+  check('v183: Stock is now Inventory', cats.some(l => l.includes('Inventory')) && !cats.some(l => l.includes('Stock')), true);
+  check('v183: suggestions start unselected', /\.cats=\[\]/.test(extractFn('wizKind')) && !/\.cats=[\w$]+\.catOpts\.slice/.test(src), true);
+  check('v183: the wizard says tap the ones you want', /Tap the ones you want/.test(extractFn('wizDraw')) && !/Tap any you don/.test(src), true);
+  (function () {
+    const inp = { value: 'inventory' }, W = { d: { catOpts: ['Inventory', 'Rent'], cats: [] } };
+    const add = new Function('_wiz', 'document', 'catNameProblem', 'showToast', 'wizDraw', extractFn('wizAddCat') + '; return wizAddCat;')(W, { getElementById: () => inp }, () => '', () => {}, () => {});
+    add(); check('v183: typing a suggestion selects it, no duplicate', W.d.cats.join() + '|' + W.d.catOpts.join(), 'Inventory|Inventory,Rent');
+    inp.value = 'Boxes'; add(); check('v183: an added category is selected', W.d.cats.join(), 'Inventory,Boxes');
+  })();
+  check('v184: home cards have bigger text, titles stay on one line', /\.project-name\{font-size:17px[^}]*white-space:nowrap[^}]*text-overflow:ellipsis/.test(src) && /\.project-balance\{font-size:20px/.test(src), true);
+  const rp = extractFn('renderProjectDetail');
+  check('v184: member payments button sits in the settle section, not by Log Expense, and not for viewers', (rp.match(/showProjectGroupPaymentInput/g) || []).length === 1 && /canWriteEntries\([\w$]+\)\)[\w$]+\+=.<button type="button" class="adv-btn"/.test(rp) && rp.indexOf('adv-btn') < rp.indexOf('Fastest way to settle up'), true);
+  check('v184: "Who paid?", not "Who paid this?"', /Who paid this/.test(src), false);
+  check('v183: arrows point down when closed, up when open', /\.group-chevron i\{[^}]*transform:rotate\(90deg\)\}/.test(src) && /\.fin-section\.open \.fin-chev\{transform:rotate\(-90deg\)/.test(src) && /details\[open\]>summary \.group-chevron i\{transform:rotate\(-90deg\)/.test(src), true);
+  // A finished tracker sends no session reminder: not on home, not to the push server.
+  (function () {
+    const el = {}, day = { days: [0, 1, 2, 3, 4, 5, 6], type: 'fixed', rate: 5, history: [] };
+    const list = [Object.assign({ id: '1', name: 'Live one' }, day), Object.assign({ id: '2', name: 'Done one', archived: true }, day)];
+    new Function('document', 'projects', 'DAY_FULL', 'esc', 'isPay', 'cur', 'fmtN', extractFn('renderPending') + ';renderPending()')(
+      { getElementById: () => el }, list, ['', '', '', '', '', '', ''], x => x, () => true, () => '$', String);
+    check('v183: home asks about active trackers only', /Live one/.test(el.innerHTML) && !/Done one/.test(el.innerHTML), true);
+    check('v183: the push schedule has active trackers only', new Function('projects', extractFn('scheduledActivities') + ';return scheduledActivities()')(list).map(a => a.name).join(), 'Live one');
+    check('v183: finishing updates the push server at once', /remindersEnabled\)writeReminderDoc\(\)/.test(extractFn('finishTracker')), true);
+  })();
+  const ex = extractFn('showProjectExpenseInput'), op = ex.slice(ex.lastIndexOf('Log Expense<'));
+  check('v183: Log Expense asks who paid, how much, spent on, who shares', /^Log Expense<\/p>["']\+[\w$]+\+["']<div class="lf-sec"><p class="lf-h wpop-bigh">How much was paid\?/.test(op) && op.indexOf('How much was paid') < op.indexOf('cat-sec'), true);
+  check('v183: Settle is not shown to viewers', /canWriteEntries\([\w$]+\)\?`<button type="button" class="st-btn"/.test(extractFn('renderProjectDetail')), true);
+  // v184 Settle popup, run for real: names fixed, full amount filled in, any amount accepted.
+  const run = function (o) {
+    const p = { id: 'g', type: 'project', participants: Object.keys(o.bal), multiCur: !!o.multi, mainCur: 'EUR', history: [] }, log = [], els = {};
+    const bal = o.bal, doc = { getElementById: id => els[id] || (els[id] = {}) };
+    const f = new Function('p', 'log', 'bal', 'document', 'let currentProjectId="g",_settle=null,_land=1,_lastSettleUndo=null;' +
+      'const getProject=()=>p,requireEditRights=()=>' + (o.viewer ? 'false' : 'true') + ',projNetBalances=()=>bal,rd2=x=>Math.round(x*100)/100,' +
+      'renderProjectDetail=()=>{},closeOverlay=()=>{},showToast=m=>log.push(m),showUndoToast=m=>log.push("undo:"+m),isMultiCur=x=>x.multiCur,projSym=()=>"$",esc=x=>x,wpopEnter=()=>"",' +
+      'addEntry=(q,e)=>{e.id="n"+q.history.length;q.history.unshift(e)};' + ['calcTransfers', 'settleTransfer', 'settleHintText', 'fmtN2', 'settleHint', 'confirmSettle'].map(extractFn).join('\n') +
+      ';return {open:settleTransfer,hint:v=>settleHintText(p,_settle,v)[0],go:confirmSettle,undo:()=>_lastSettleUndo,land:()=>_land};')(p, log, bal, doc);
+    f.open({ dataset: { from: 'Sam', to: 'Rachel' } });
+    return { p, log, f, els, pay: v => { els.settleAmt = { value: String(v) }; f.go(); } };
+  };
+  const two = () => ({ Rachel: 80, Sam: -80 });
+  const a = run({ bal: two() }), html = (a.els.overlay || {}).innerHTML || '';
+  check('v184: Settle opens a popup and logs nothing yet', a.p.history.length + '|' + />Settle<\/p>/.test(html), '0|true');
+  check('v184: it says who pays whom, asks "How much?", full amount filled in', /Sam<\/b> pays <b/.test(html) && />How much\?</.test(html) && /value="80"/.test(html) && !/How much was paid/.test(html), true);
+  check('v184: the names cannot be changed there', /<select/.test(html), false);
+  check('v184: hint for the full amount', a.f.hint(80), 'This settles it in full.');
+  check('v184: hint for less', a.f.hint(50), 'Sam will still owe Rachel $30.');
+  check('v184: hint for more', a.f.hint(100), 'That is $20 more than owed. Rachel will then owe Sam $20.');
+  check('v184: with three people, more than owed never names a debt the plan does not show', run({ bal: { Rachel: 160, Sam: -80, Lea: -80 } }).f.hint(100), 'That is $20 more than owed. Tally will adjust who pays whom.');
+  a.pay(50); a.f.go(); const e = a.p.history[0] || {};
+  check('v184: logs an ordinary payment of the typed amount, once', [a.p.history.length, e.type, e.from, e.to, e.amount, e.note].join(), '1,payment,Sam,Rachel,50,Sam paid Rachel');
+  check('v184: Undo offered for that entry, and it stays on the list', a.log[0] + '|' + a.f.undo().ids.join() + '|' + a.f.land(), 'undo:Sam paid Rachel $50|n0|null');
+  const z = run({ bal: two() }); z.pay(''); check('v184: an empty amount is refused', z.p.history.length + z.log[0], '0Enter an amount');
+  const m = run({ bal: two(), multi: true }); m.pay(80); check('v184: several currencies settle in the main one', m.p.history[0].ccy, 'EUR');
+  const st = two(), x = run({ bal: st }); st.Rachel = 10; st.Sam = -10; x.pay(80);
+  check('v184: refused if the amounts changed while it was open', x.p.history.length, 0);
+  const vw = run({ bal: two(), viewer: true }); vw.pay(80); check('v184: a viewer cannot settle', vw.p.history.length, 0);
 })();
 
 /* ============================ RESULTS ============================ */
