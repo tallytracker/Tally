@@ -5869,6 +5869,18 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   check('v189: the wizard name stops at 40 too', /===? ?["']wzName["'] ?\? ?["'] maxlength="40"["']|["']wzName["'] ?===? ?\w+ ?\? ?["'] maxlength="40"["']/.test(src), true);
 })();
 
+/* v190 (Rachel, 29 Dec 2026): dragging a tracker near an edge scrolls the page */
+(function () {
+  const f = new Function(extractFn('_dragEdge') + 'return _dragEdge;')();
+  check('v190: no scrolling in the middle of the screen', f(400, 800), 0);
+  check('v190: near the bottom scrolls down, near the top scrolls up', f(790, 800) > 0 && f(10, 800) < 0, true);
+  check('v190: closer to the edge is faster', f(799, 800) > f(700, 800) && f(1, 800) < f(100, 800), true);
+  check('v190: past the edge is capped', f(2000, 800) === f(800, 800) && f(-500, 800) === f(0, 800), true);
+  check('v190: dropping stops the scrolling', /cancelAnimationFrame\(/.test(extractFn('_dragDrop')), true);
+  check('v190: a redraw waits while a tracker is dragged', /_drag\.active/.test(extractFn('renderProjects')), true);
+  check('v190: an interrupted touch is handled', /['"]touchcancel['"]/.test(extractFn('initSwipe')), true);
+})();
+
 /* ============================ RESULTS ============================ */
 Promise.all(_deletionChecks.concat(_signOutChecks).concat(_reauthChecks).concat(_pushChecks).concat(_unshareChecks)).then(function () {
   console.log('\n' + (fail ? `❌ ${fail} FAILED, ${pass} passed` : `✅ ALL ${pass} TESTS PASSED`));
