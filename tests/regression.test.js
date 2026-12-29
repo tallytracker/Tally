@@ -2367,8 +2367,8 @@ section('v116 tracker Menu and wording');
   // 24 Sep 2026 (tester): the create buttons must sit inside a frame. Light blue frame, white buttons, folds open by default.
   check('settings: reminders are one switch and one line', /When turned on, you/.test(extractFn('renderNotifSettings')) && !/Remind me to log sessions/.test(extractFn('renderNotifSettings')) && !/_reminderTimingCopy\(\)/.test(extractFn('renderNotifSettings')), true);
   check('settings: the iPhone app draws the same', /When turned on, you/.test(extractFn('_renderNotifSettingsNative')), true);
-  check('home: an empty section says how to fill it', /Press and hold any tracker, then drag it here/.test(extractFn('renderProjects')), true);
-  check('home: naming a new section shows the drag arrow', /maybeShowDragHint\(\)/.test(extractFn('commitRenameSection')) && /coachShow\(/.test(extractFn('maybeShowDragHint')), true);
+  check('home: an empty section just says No trackers; the drag tip is one line below', /sec-empty">No trackers</.test(extractFn('renderProjects')) && /drag-tip/.test(extractFn('renderProjects')), true);
+  check('home: naming a new section stays on it, no pop-up arrow', /showNewSection\(\)/.test(extractFn('commitRenameSection')) && !/coachShow/.test(extractFn('showNewSection')) && !/maybeShowDragHint/.test(src), true);
   check('lending: Settle All & Reset lives in the Menu', /id="lendMenuItems" hidden>[\s\S]{0,400}id="lendSettleBtn"/.test(src) && !/btn-settle" id="lendSettleBtn"/.test(src), true);
   check('lending: Log Loan / Log Repayment', /> Log Loan/.test(src) && /> Log Repayment/.test(src) && !/> Add Loan/.test(src) && !/> Add Repayment/.test(src), true);
   check('history opens again every time a tracker is opened', /delete _histOpen\[/.test(extractFn('openProject')), true);
@@ -5856,6 +5856,17 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   const h = (src.match(/class="home-logo">\s*<svg[\s\S]*?<\/svg>/) || [''])[0];
   check('v188: the home header shows the TALI/GO logo', /M17\.5 19H28\.5/.test(h), true);
   check('v188: the name stays next to it', /class="home-logo-text">Taligo</.test(src), true);
+})();
+
+/* v189 (Rachel, 29 Dec 2026): names have a limit wherever they are typed - trackers 40, sections 24 */
+(function () {
+  const lim = id => { const t = (src.match(new RegExp('<input[^>]*id="' + id + '"[^>]*>')) || src.match(new RegExp('id="' + id + '"[\\s\\S]{0,80}')) || [''])[0]; return +((t.match(/maxlength="(\d+)"/) || [])[1] || 0); };
+  ['fName', 'pfName', 'lfName'].forEach(i => check('v189: tracker name stops at 40 in ' + i, lim(i), 40));
+  ['inlineGroupName', 'pfInlineGroupName', 'lfInlineGroupName', 'secRenameInput'].forEach(i => check('v189: section name stops at 24 in ' + i, lim(i), 24));
+  check('v189: Other has the same title size as the sections', /\.ungrouped-label\s*\{\s*font-size:\s*16px/.test(src), true);
+  check('v189: the bar is lifted above the keyboard before typing starts', extractFn('startRenameSection').indexOf('secAboveKeyboard') < extractFn('startRenameSection').indexOf('.focus()') && /secAboveKeyboard/.test(extractFn('startRenameSection')), true);
+  check('v189: a sync redraw waits while a section is being named', /secRenameInput/.test(extractFn('renderProjects')), true);
+  check('v189: the wizard name stops at 40 too', /===? ?["']wzName["'] ?\? ?["'] maxlength="40"["']|["']wzName["'] ?===? ?\w+ ?\? ?["'] maxlength="40"["']/.test(src), true);
 })();
 
 /* ============================ RESULTS ============================ */
