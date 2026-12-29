@@ -1,6 +1,6 @@
 {
-  "name": "Tally — Track Balances Across All Your Activities",
-  "short_name": "Tally",
+  "name": "Taligo — Track Balances Across All Your Activities",
+  "short_name": "Taligo",
   "description": "A personal ledger to track balances across sessions, projects, lending, and group expenses.",
   "start_url": "/Tally/",
   "scope": "/Tally/",

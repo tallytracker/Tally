@@ -1,4 +1,4 @@
-/* Tally — automated regression tests
+/* Taligo — automated regression tests
  *
  * WHAT THIS DOES
  *   Reads the live app (index.html), pulls the real money/currency functions
@@ -1253,7 +1253,7 @@ function runExport(canShareFiles) {
 }
 // iOS: the share sheet is the only route to "Save to Files".
 check('export: uses the share sheet when files can be shared',
-  runExport(true).some(function (l) { return l.indexOf('share:tally-backup-') === 0; }), true);
+  runExport(true).some(function (l) { return l.indexOf('share:taligo-backup-') === 0; }), true);
 check('export: does not also trigger a dead-end download on iOS',
   runExport(true).includes('download'), false);
 // Everywhere else: unchanged behaviour.
@@ -1631,7 +1631,7 @@ const _pushChecks = [];
 })();
 /* ONE ENTRY PER DEVICE — 20 Aug 2026.
    `reminders/{uid}.token` was ONE SLOT FOR THE WHOLE ACCOUNT, and both paths
-   below write it on launch, so opening Tally on the iPhone unregistered the
+   below write it on launch, so opening Taligo on the iPhone unregistered the
    Android phone and vice versa. Only the last-opened device could ever be
    notified — which is why Android looked like it "regressed" in August when in
    fact it had been evicted by the first iPhone launch.
@@ -2374,7 +2374,7 @@ section('v116 tracker Menu and wording');
   check('history opens again every time a tracker is opened', /delete _histOpen\[/.test(extractFn('openProject')), true);
   check('invite pick: no explanation under the title', /Each person gets their own code/.test(src), false);
   check('analytics: report date on top', /as-date/.test(extractFn('adminStatsHtml')), true);
-  check('analytics: Email opens the mail app to the admin, dated subject', /mailto:/.test(extractFn('emailAdminStats')) && /ADMIN_EMAIL/.test(extractFn('emailAdminStats')) && /Tally analytics /.test(extractFn('emailAdminStats')), true);
+  check('analytics: Email opens the mail app to the admin, dated subject', /mailto:/.test(extractFn('emailAdminStats')) && /ADMIN_EMAIL/.test(extractFn('emailAdminStats')) && /Taligo analytics /.test(extractFn('emailAdminStats')), true);
   check('analytics: the email body is the whole report as text', /INSTALLS|Installs: /.test(extractFn('adminStatsText')) && /TRANSACTIONS/.test(extractFn('adminStatsText')) && /Money lent/.test(extractFn('adminStatsText')), true);
   check('analytics: no Save PDF (print does nothing in the iPhone app)', /saveAdminStatsPdf|window\.print\(\)\}catch/.test(src), false);
   check('after sign-in the app opens Access your invites', /openAccessInvites\(\)/.test(extractFn('maybeResumeInvitesAfterSignIn')) && /maybeResumeInvitesAfterSignIn\(\)/.test(extractFn('startApp')), true);
@@ -2540,13 +2540,13 @@ section('Reminder copy says it is a nudge to log, not to attend');
     sw.indexOf('Tap to log it, or mark it skipped.') > -1, true);
   check('...and only when the server copy has not already said so',
     sw.indexOf('log it|log or skip|log the|record|skipped') > -1, true);
-  // The backend's own single-activity body is "Open Tally to log or skip it."
+  // The backend's own single-activity body is "Open Taligo to log or skip it."
   // If the guard does not recognise that phrasing the two stack up into a
   // duplicate sentence on the handset. Simulate the real payload.
   (function () {
     const guard = /log it|log or skip|log the|record|skipped/i;
     check('the real server body is left alone, not doubled',
-      guard.test('Open Tally to log or skip it.'), true);
+      guard.test('Open Taligo to log or skip it.'), true);
     check('a bare list of activity names still gets the ask',
       guard.test('Pilates, Tennis, Guitar'), false);
     const t = s => s.replace(/^Session today:/i, "Log today's session:")
@@ -2555,7 +2555,7 @@ section('Reminder copy says it is a nudge to log, not to attend');
       t('Session today: Pilates'), "Log today's session: Pilates");
     check('the plural title is rewritten too',
       t('3 sessions scheduled today'), '3 sessions to log today');
-    check('an unrelated title is untouched', t('Tally'), 'Tally');
+    check('an unrelated title is untouched', t('Taligo'), 'Taligo');
   })();
   check('the service worker rewrites the title, not just the body',
     sw.indexOf("Log today's session:") > -1, true);
@@ -2593,13 +2593,13 @@ section('Every message sends people to a store, never to the web');
     /web\.app\/Tally\/get/.test(src), false);
   check('and the constant that held it is gone with it',
     /const GET_TALLY_URL\s*=/.test(src), false);
-  /* SHARE_HOST held the "Open it in Tally" deep link that buildMemberMessage
+  /* SHARE_HOST held the "Open it in Taligo" deep link that buildMemberMessage
      sent to an existing member. Both went: the link was a web address, and the
      share button no longer starts an invite for anybody. The ?open= HANDLER
      stays - links already in other people's chats must keep working - so this
      asserts on the SENT STRING, not on the handler. */
   check('no message offers to open the ledger on the web',
-    /Open it in Tally:/.test(src), false);
+    /Open it in Taligo:/.test(src), false);
   check('and the host constant is gone', /const SHARE_HOST\s*=/.test(src), false);
   check('the deep-link handler is untouched, for links already sent',
     new RegExp('get\\(' + Q + 'open' + Q + '\\)').test(src), true);
@@ -2607,7 +2607,7 @@ section('Every message sends people to a store, never to the web');
      written out in four places, which is how three of them keep an old link
      when the fourth is fixed. */
   check('the per-tracker footer is built in one place',
-    (src.split('_Tracked with Tally').length - 1), 1);
+    (src.split('_Tracked with Taligo').length - 1), 1);
   check('and every summary uses it',
     (src.split('appShareFooter()').length - 1) >= 5, true);
   /* THE APP STORE LINK IS FIRST, AND THAT IS LOAD-BEARING (Rachel, same day:
@@ -2638,7 +2638,7 @@ section('Every message sends people to a store, never to the web');
   check('Tell a friend no longer advertises the browser version',
     /works in a browser too/.test(appMsg0), false);
   check('no footer still claims one link fits every device',
-    /_Get Tally free \(any device\):_/.test(src), false);
+    /_Get Taligo free \(any device\):_/.test(src), false);
   const getPage = fs.readFileSync(path.join(__dirname, '..', 'get', 'index.html'), 'utf8');
   check('the landing page offers Google Play',
     /play\.google\.com\/store\/apps/.test(getPage), true);
@@ -2903,7 +2903,7 @@ section('Sharing is always an invite, and it says what it is');
      master and fails on the shipped file — which is the whole point of running
      this suite twice. Q matches either. */
   /* 16 Sep 2026: THE MESSAGE WAS SHORTENED, on user feedback that it was too
-     long, and the "Already have Tally? Tap here to auto-fill your code" block
+     long, and the "Already have Taligo? Tap here to auto-fill your code" block
      was removed outright. It was the longest part of the message AND the
      autofill never actually happened, so it sent people looking for something
      that did not occur. These four assertions moved with the copy. */
@@ -2916,11 +2916,11 @@ section('Sharing is always an invite, and it says what it is');
   check('the join-code line is bold as a whole', /\*Use the following join code: .\+[\w$]+\+.\*/.test(extractFn('buildInviteMessage')), true);
   check('the message ends on the store links', /APPSTORE_URL;/.test(extractFn('buildInviteMessage')), true);
   check('the message still points a new user at the download',
-    /Download Tally on:/.test(src) && !/Get Tally free/.test(src), true);
+    /Download Taligo on:/.test(src) && !/Get Taligo free/.test(src), true);
   check('the invite is shorter: the two-route New\/Already split is gone',
-    /New to Tally\?/.test(src), false);
+    /New to Taligo\?/.test(src), false);
   /* THIS ASSERTION CAUGHT ITSELF, WHICH IS THE OLDEST TRAP IN THIS PROJECT.
-     It used to read `/\?open=/.test(src) === true`, for the "Open it in Tally"
+     It used to read `/\?open=/.test(src) === true`, for the "Open it in Taligo"
      link buildMemberMessage sent to an existing member. That message went on
      18 Sep 2026 with every other web address - and the test still PASSED on
      the readable master, because the comment above the deep-link handler
@@ -2931,7 +2931,7 @@ section('Sharing is always an invite, and it says what it is');
      as a call, which the minifier keeps. */
   check('the deep-link handler still reads an open= link somebody was sent',
     new RegExp('get\\(' + Q + 'open' + Q + '\\)').test(src), true);
-  check('but no message builds one any more', /Open it in Tally:/.test(src), false);
+  check('but no message builds one any more', /Open it in Taligo:/.test(src), false);
   check('the entry screen exists', /Access Your Invites/.test(src), true);
   check('a viewer is told why, not shown a dead button',
     src.indexOf('a viewer') >= 0, true);
@@ -3805,7 +3805,7 @@ section('The share footers offer the two stores and nothing else');
     /App Store, Google Play or web/.test(src), false);
   /* ONE footer, not four copies of one string. */
   check('the per-tracker footer is written once',
-    (src.match(/_Tracked with Tally/g) || []).length, 1);
+    (src.match(/_Tracked with Taligo/g) || []).length, 1);
   check('and every summary calls it',
     (src.match(/appShareFooter\(\)/g) || []).length >= 5, true);
   check('the tell-a-friend line still invites', /Get it free/.test(src), true);
@@ -3847,7 +3847,7 @@ section('/get/ sends a phone to its own store');
   check('back does not bounce them here again', /location\.assign/.test(get), false);
   check('Android goes to Play', /info\.target\s*=\s*PLAY/.test(get), true);
   check('iOS goes to the store only once a URL exists', /ios\s*&&\s*APPSTORE/.test(get), true);
-  /* 16 Sep 2026: THE APP STORE URL IS IN. Tally has been live on the App Store
+  /* 16 Sep 2026: THE APP STORE URL IS IN. Taligo has been live on the App Store
      since 28 Aug 2026 (id 6798780882); this constant sat empty for three weeks
      because the handover notes wrongly said the app had never been submitted.
      These assertions are what stops that happening again in either direction. */
@@ -4961,7 +4961,7 @@ section('A category can be taken off again');
     /Nothing is deleted/.test(extractFn('confirmRemoveAllCategories')), true);
 })();
 
-section('A screenshot of a tracker says Tally on it');
+section('A screenshot of a tracker says Taligo on it');
 (function () {
   /* Rachel, 17 Sep 2026: "i tried to take a screenshot of the screen to share
      with someone (didnt want to use the whatsapp button), the screenshot
@@ -4974,7 +4974,7 @@ section('A screenshot of a tracker says Tally on it');
     const brand = src.indexOf('class="brand-strip"', at);
     check(v + ' carries it above the title', brand > -1 && brand < next, true);
   });
-  check('it names the app, not just the mark', /brand-strip-text">Tally</.test(src), true);
+  check('it names the app, not just the mark', /brand-strip-text">Taligo</.test(src), true);
   /* AND THERE IS ONLY ONE OF IT (Rachel, 18 Sep 2026). v107 briefly added a
      centred footer under the history too. A footer below a long history is not
      in a screenshot of the TOP, which was the entire reason for the mark - so
@@ -4987,6 +4987,11 @@ section('A screenshot of a tracker says Tally on it');
      in the picture. */
   check('and it is the same mark as the home screen',
     (src.match(/rect width="48" height="48" rx="11" fill="#e67e22"/g) || []).length >= 3, true);
+  /* 29 Dec 2026: TALI/GO logo on the two splash screens; small spots and notices keep the T. */
+  check('the TALI/GO logo is on the loading and welcome screens',
+    (src.match(/width="80" height="80" viewBox="0 0 48 48"/g) || []).length, 2);
+  check('notices use the small T icon, not the word',
+    /icon-t-192\.png/.test(src) && !/icon:\s*['"]icon-192/.test(src), true);
 })();
 
 
@@ -5575,7 +5580,7 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
     return new Function('LEDGER_ALPHABET', extractFn('normalizeJoinCode') + extractFn('isWellFormedCode') + extractFn('joinCodeFromText') + 'return joinCodeFromText;')(A); })();
   check('paste: a bare code', jc(' T7KM2X\n'), 'T7KM2X');
   check('paste: a lower-case code', jc('t7km2x'), 'T7KM2X');
-  check('paste: the whole invite message', jc('Rachel invited you to Ski trip on Tally.\n\n*Use the following join code: T7KM2X*\n(valid 7 days, one use)'), 'T7KM2X');
+  check('paste: the whole invite message', jc('Rachel invited you to Ski trip on Taligo.\n\n*Use the following join code: T7KM2X*\n(valid 7 days, one use)'), 'T7KM2X');
   check('paste: text with no code gives nothing', jc('hello there'), '');
   check('paste: the box joins on paste (wizard)', /onpaste="joinPasteJoins\(event,wizJoin\)"/.test(src), true);
   check('paste: the box joins on paste (Access Your Invites)', /onpaste="joinPasteJoins\(event,submitJoinCode\)"/.test(src), true);
@@ -5661,7 +5666,7 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   check('sw: a ledger notice is not rewritten into a session reminder', /if\s*\(\s*\w+\.kind\s*===\s*['"]ledger['"]\s*\)\s*\{[\s\S]{0,400}?return;?\s*\}/.test(sw), true);
   check('sw: one notice per ledger (tag)', /tag:\s*\w+\.tag\s*\|\|\s*['"]tally-ledger['"]/.test(sw), true);
-  check('sw: tapping focuses Tally and opens that ledger', /postMessage\(\{\s*type:\s*['"]tally-open-ledger['"],\s*ledgerId(:\s*\w+)?\s*\}\)/.test(sw), true);
+  check('sw: tapping focuses Taligo and opens that ledger', /postMessage\(\{\s*type:\s*['"]tally-open-ledger['"],\s*ledgerId(:\s*\w+)?\s*\}\)/.test(sw), true);
 })();
 
 /* v160: a VIEWER can't rename, merge or delete categories (Rachel, 5 Oct 2026) */
@@ -5681,7 +5686,7 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   check('viewer cats: no drag-to-merge hint for a viewer', /&&canWriteEntries\(\w+\)\)\w+\+='<div class="cat-drag-tip">/.test(extractFn('renderProjectDetail')), true);
 })();
 
-/* v162: Tally is always light, even on a phone in dark mode (Rachel, 7 Oct 2026) */
+/* v162: Taligo is always light, even on a phone in dark mode (Rachel, 7 Oct 2026) */
 (function () {
   check('light only: no dark-mode media query is active', /@media\s*\(prefers-color-scheme:\s*dark\)/.test(src), false);
   check('light only: page declares color-scheme "only light"', /<meta name="?color-scheme"? content="only light"/.test(src) && /color-scheme:\s*only light/.test(src), true);
@@ -5806,7 +5811,7 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   check('v184: hint for the full amount', a.f.hint(80), 'This settles it in full.');
   check('v184: hint for less', a.f.hint(50), 'Sam will still owe Rachel $30.');
   check('v184: hint for more', a.f.hint(100), 'That is $20 more than owed. Rachel will then owe Sam $20.');
-  check('v184: with three people, more than owed never names a debt the plan does not show', run({ bal: { Rachel: 160, Sam: -80, Lea: -80 } }).f.hint(100), 'That is $20 more than owed. Tally will adjust who pays whom.');
+  check('v184: with three people, more than owed never names a debt the plan does not show', run({ bal: { Rachel: 160, Sam: -80, Lea: -80 } }).f.hint(100), 'That is $20 more than owed. Taligo will adjust who pays whom.');
   a.pay(50); a.f.go(); const e = a.p.history[0] || {};
   check('v184: logs an ordinary payment of the typed amount, once', [a.p.history.length, e.type, e.from, e.to, e.amount, e.note].join(), '1,payment,Sam,Rachel,50,Sam paid Rachel');
   check('v184: Undo offered for that entry, and it stays on the list', a.log[0] + '|' + a.f.undo().ids.join() + '|' + a.f.land(), 'undo:Sam paid Rachel $50|n0|null');
@@ -5824,6 +5829,20 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
     check('v186: it is drawn that way too', /cats\.length\?(['"])Next\1:(['"])Skip\2/.test(extractFn('wizDraw')), true);
   })();
   const vw = run({ bal: two(), viewer: true }); vw.pay(80); check('v184: a viewer cannot settle', vw.p.history.length, 0);
+})();
+
+/* v187 (Rachel, 29 Dec 2026): Tally renamed Taligo - names people see change, identifiers do not */
+(function () {
+  const seen = src.replace(/\/Tally\b/g, '');
+  check('v187: no visible "Tally" left in the app', (seen.match(/\bTally\b/g) || []).length, 0);
+  check('v187: page title and home-screen name', /<title>Taligo<\/title>/.test(src) && /apple-mobile-web-app-title" content="Taligo"/.test(src), true);
+  // Renaming any of these would lose people's data, sign-in or store links.
+  ['tally-app-c82c6', 'tally_session_log', 'tally_local_updated', 'tally_removed_bin', 'tally.lastAuthUid', '_tally_backup', 'io.github.tallytracker.twa', 'io.github.tallytracker.tally.web', 'tallyapp@proton.me', 'id6798780882']
+    .forEach(k => check('v187: identifier unchanged: ' + k, src.includes(k), true));
+  check('v187: an invite sent before the rename still opens', new Function('LEDGER_ALPHABET', extractFn('normalizeJoinCode') + extractFn('isWellFormedCode') + extractFn('joinCodeFromText') + 'return joinCodeFromText;')('ABCDEFGHJKLMNPQRSTUVWXYZ23456789')('Rachel invited you to Ski trip on Tally.\n\n*Use the following join code: T7KM2X*\n(valid 7 days, one use)'), 'T7KM2X');
+  const m = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').match(/([\w$]+) ?= ?\1\.replace\(\/\\bopen Tally[^;]*?to log["']\)/);
+  const f = m && new Function(m[1], m[0] + ';return ' + m[1]);
+  check('v187: a reminder from the old server text says Taligo', !!f && f('Open Tally to log or skip it.') + '|' + f('A, B \u2014 open Tally to log or skip them.'), 'Open Taligo to log or skip it.|A, B \u2014 open Taligo to log or skip them.');
 })();
 
 /* ============================ RESULTS ============================ */
