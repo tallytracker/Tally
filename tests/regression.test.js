@@ -5298,7 +5298,7 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
     check('v175: the person\'s sections are boxes, closed until tapped', /fin-box/.test(fs) && /_finSecOpen\[[\w$]+\]/.test(fs) && /toggleFinSec\(/.test(fs), true);
     check('v175: no sections = trackers listed straight in', /fin-flat/.test(fs), true);
     check('v179: Finished is a quiet one-line row (no dark band, no second line)', /Finished trackers/.test(fs) && !/fin-subt/.test(fs) && !/kept safe/.test(fs) && !/\.fin-band\{[^}]*#3a332c/.test(src), true);
-    check('v180: Finished title is smaller than the old band (17px, was 21px)', /\.fin-title\{font-size:17px/.test(src), true);
+    check('v180: Finished title is smaller than the old band (16px since v188, was 21px)', /\.fin-title\{font-size:16px/.test(src), true);
     check('v182: Finished row is dark grey with white text (unlike active trackers)', /\.fin-band\{[^}]*background:#4f4b46;color:#fff/.test(src), true);
     check('v182: the note no longer says "Everything is kept"', /Everything is kept/.test(fs), false);
     check('v175: the finish popup points at the band', /\.fin-band/.test(extractFn('finPopup')), true);
@@ -5843,6 +5843,19 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   const m = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').match(/([\w$]+) ?= ?\1\.replace\(\/\\bopen Tally[^;]*?to log["']\)/);
   const f = m && new Function(m[1], m[0] + ';return ' + m[1]);
   check('v187: a reminder from the old server text says Taligo', !!f && f('Open Tally to log or skip it.') + '|' + f('A, B \u2014 open Tally to log or skip them.'), 'Open Taligo to log or skip it.|A, B \u2014 open Taligo to log or skip them.');
+})();
+
+/* v188 (Rachel, 29 Dec 2026): home section titles are slim filled bars, new logo in the home header */
+(function () {
+  const css = src.replace(/\s*([{};:,])\s*/g, '$1');
+  const bar = (css.match(/\.group-header\{([^}]*)\}/) || [])[1] || '', fin = (css.match(/\.fin-band\{([^}]*)\}/) || [])[1] || '';
+  check('v188: section titles sit on a sand bar', /background:#e6dccf/.test(bar), true);
+  check('v188: section bars and Finished are the same slim height', /min-height:40px/.test(bar) && /min-height:40px/.test(fin), true);
+  check('v188: a long section name is cut with dots, never wraps out of the bar', /\.group-header \.group-name\{overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/.test(css), true);
+  check('v188: Finished keeps its own dark colour', /background:#4f4b46/.test(fin) && !/#4f4b46/.test(bar), true);
+  const h = (src.match(/class="home-logo">\s*<svg[\s\S]*?<\/svg>/) || [''])[0];
+  check('v188: the home header shows the TALI/GO logo', /M17\.5 19H28\.5/.test(h), true);
+  check('v188: the name stays next to it', /class="home-logo-text">Taligo</.test(src), true);
 })();
 
 /* ============================ RESULTS ============================ */
