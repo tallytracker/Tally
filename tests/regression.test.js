@@ -4987,11 +4987,13 @@ section('A screenshot of a tracker says Taligo on it');
      in the picture. */
   check('and it is the same mark as the home screen',
     (src.match(/rect width="48" height="48" rx="11" fill="#e67e22"/g) || []).length >= 3, true);
-  /* 29 Dec 2026: TALI/GO logo on the two splash screens; small spots and notices keep the T. */
+  /* 30 Dec 2026 (v191, Rachel): TALI/GO everywhere; the old T is gone, small spots and notices included. */
   check('the TALI/GO logo is on the loading and welcome screens',
     (src.match(/width="80" height="80" viewBox="0 0 48 48"/g) || []).length, 2);
-  check('notices use the small T icon, not the word',
-    /icon-t-192\.png/.test(src) && !/icon:\s*['"]icon-192/.test(src), true);
+  check('v191: the old T logo is nowhere in the app', /translate\(7\.5, ?8\)/.test(src) || /icon-t-192/.test(src), false);
+  check('v191: every logo is TALI/GO (2 splash, home, 3 strips, 2 documents)', (src.match(/M17\.5 19H28\.5/g) || []).length, 8);
+  check('v191: Another way shows $50, not a bare 50', /e\.g\. \$50 for every 45 minutes/.test(src), true);
+  check('v191: notices use the new icon and a see-through badge', /icon-192\.png/.test(src) && /icon-badge\.png/.test(src), true);
 })();
 
 
