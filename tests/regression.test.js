@@ -5883,6 +5883,14 @@ section('v141: + wizard, new welcome, tracker tour, sign-in after linking (30 Se
   check('v190: an interrupted touch is handled', /['"]touchcancel['"]/.test(extractFn('initSwipe')), true);
 })();
 
+/* v192 (30 Dec 2026): the "RANA PAYS" label was 15% visible, and "Yes ( $35)" had a stray space */
+(function () {
+  const b = (src.match(/\.badge-pay\s*\{([^}]*)\}/) || [])[1] || '';
+  check('v192: the PAYS label is readable', /opacity/.test(b), false);
+  check('v192: and keeps its red text', /color:\s*var\(--red\)/.test(b), true);
+  check('v192: no space before the price in the Yes button', /['"] ['"]\s*\+\s*cur\(p\)/.test(extractFn('renderPending')), false);
+})();
+
 /* ============================ RESULTS ============================ */
 Promise.all(_deletionChecks.concat(_signOutChecks).concat(_reauthChecks).concat(_pushChecks).concat(_unshareChecks)).then(function () {
   console.log('\n' + (fail ? `❌ ${fail} FAILED, ${pass} passed` : `✅ ALL ${pass} TESTS PASSED`));
